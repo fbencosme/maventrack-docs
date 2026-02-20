@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MavenTrack — Redirect Process Documentation</title>
+    <style>
+        :root {
+            --bg: #0f111a;
+            --surface: #1a1d2e;
+            --surface-alt: #222640;
+            --border: #2e3350;
+            --text: #e2e4f0;
+            --text-muted: #8b8fa8;
+            --accent: #7c6aef;
+            --accent-light: #a78bfa;
+            --green: #34d399;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --blue: #60a5fa;
+            --orange: #fb923c;
+            --cyan: #22d3ee;
+            --pink: #f472b6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            scroll-behavior: smooth;
+        }
+
+        /* ── NAV ── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 24px 0;
+            overflow-y: auto;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 0 24px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-light);
+            letter-spacing: -0.5px;
+        }
+        .sidebar-logo span { color: var(--text-muted); font-weight: 400; font-size: 13px; display: block; margin-top: 2px; }
+        .sidebar nav a {
+            display: block;
+            padding: 8px 24px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            transition: all 0.15s;
+            border-left: 3px solid transparent;
+        }
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            color: var(--text);
+            background: rgba(124, 106, 239, 0.08);
+            border-left-color: var(--accent);
+        }
+        .sidebar nav .nav-group {
+            padding: 16px 24px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+        }
+
+        /* ── MAIN ── */
+        .main {
+            margin-left: 280px;
+            max-width: 900px;
+            padding: 48px 56px 120px;
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--accent-light), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 48px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 56px 0 16px;
+            padding-top: 24px;
+            letter-spacing: -0.5px;
+        }
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 32px 0 12px;
+            color: var(--accent-light);
+        }
+        h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 20px 0 8px;
+            color: var(--cyan);
+        }
+
+        p { margin-bottom: 16px; color: var(--text); font-size: 15px; }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin: 20px 0;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .card-header .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .card-header h3 { margin: 0; }
+
+        .badge-purple { background: rgba(124, 106, 239, 0.2); color: var(--accent-light); }
+        .badge-green  { background: rgba(52, 211, 153, 0.2);  color: var(--green); }
+        .badge-yellow { background: rgba(251, 191, 36, 0.2);  color: var(--yellow); }
+        .badge-red    { background: rgba(248, 113, 113, 0.2); color: var(--red); }
+        .badge-blue   { background: rgba(96, 165, 250, 0.2);  color: var(--blue); }
+        .badge-orange { background: rgba(251, 146, 60, 0.2);  color: var(--orange); }
+        .badge-cyan   { background: rgba(34, 211, 238, 0.2);  color: var(--cyan); }
+        .badge-pink   { background: rgba(244, 114, 182, 0.2); color: var(--pink); }
+
+        /* ── CODE ── */
+        code {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 13px;
+            background: var(--surface-alt);
+            padding: 2px 7px;
+            border-radius: 5px;
+            color: var(--cyan);
+        }
+        pre {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        pre code { background: none; padding: 0; }
+
+        /* ── FLOW DIAGRAM ── */
+        .flow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            margin: 32px 0;
+        }
+        .flow-step {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 28px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+        }
+        .flow-step .step-num {
+            position: absolute;
+            top: -12px; left: 24px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 6px;
+        }
+        .flow-step h4 { margin: 4px 0 6px; color: var(--text); }
+        .flow-step p { font-size: 13px; color: var(--text-muted); margin: 0; }
+        .flow-arrow {
+            width: 2px;
+            height: 28px;
+            background: var(--border);
+            position: relative;
+        }
+        .flow-arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -4px; left: -4px;
+            width: 10px; height: 10px;
+            border-right: 2px solid var(--accent);
+            border-bottom: 2px solid var(--accent);
+            transform: rotate(45deg);
+        }
+
+        /* ── FILTER TABLE ── */
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .filter-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+        .filter-item .fi-num {
+            flex-shrink: 0;
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .filter-item .fi-body h4 { margin: 0 0 4px; font-size: 14px; }
+        .filter-item .fi-body p  { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+        /* ── TABLE ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 14px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            background: var(--surface);
+        }
+        td code { font-size: 12px; }
+
+        /* ── TAGS ── */
+        .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .tag-get    { background: rgba(52, 211, 153, 0.15);  color: var(--green); }
+        .tag-post   { background: rgba(96, 165, 250, 0.15);  color: var(--blue); }
+        .tag-302    { background: rgba(251, 191, 36, 0.15);  color: var(--yellow); }
+        .tag-200    { background: rgba(52, 211, 153, 0.15);  color: var(--green); }
+        .tag-403    { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+        .tag-404    { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+
+        /* ── BRANCH DIAGRAM ── */
+        .branch {
+            display: flex;
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .branch-path {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+        }
+        .branch-path h4 { margin: 0 0 8px; font-size: 14px; }
+        .branch-path p  { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+        /* ── MISC ── */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 40px 0;
+        }
+        .callout {
+            background: rgba(124, 106, 239, 0.08);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 8px 8px 0;
+            padding: 16px 20px;
+            margin: 16px 0;
+            font-size: 14px;
+        }
+        .callout-warn {
+            background: rgba(251, 191, 36, 0.08);
+            border-left-color: var(--yellow);
+        }
+        ul { margin: 8px 0 16px 24px; }
+        li { margin: 4px 0; font-size: 14px; color: var(--text-muted); }
+        li strong { color: var(--text); }
+
+        /* ── FLOWCHART ── */
+        .flowchart {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+        }
+        .fc {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            min-width: 500px;
+        }
+        .fc-node {
+            padding: 14px 24px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 420px;
+            width: 100%;
+        }
+        .fc-node-start {
+            background: linear-gradient(135deg, var(--accent), #5b4dc7);
+            color: #fff;
+            border-radius: 24px;
+        }
+        .fc-node-process {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .fc-node-decision {
+            background: var(--surface-alt);
+            border: 2px solid var(--yellow);
+            color: var(--yellow);
+            transform: rotate(0deg);
+            border-radius: 4px;
+            padding: 16px 20px;
+            position: relative;
+        }
+        .fc-node-decision::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border: 2px solid var(--yellow);
+            border-radius: 4px;
+            opacity: 0.15;
+            transform: scale(1.06);
+        }
+        .fc-node-end {
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid var(--green);
+            color: var(--green);
+            border-radius: 24px;
+        }
+        .fc-node-error {
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid var(--red);
+            color: var(--red);
+            border-radius: 24px;
+        }
+        .fc-arrow {
+            width: 2px; height: 24px;
+            background: var(--border);
+            position: relative;
+        }
+        .fc-arrow::after {
+            content: ''; position: absolute;
+            bottom: -4px; left: -4px;
+            width: 10px; height: 10px;
+            border-right: 2px solid var(--accent);
+            border-bottom: 2px solid var(--accent);
+            transform: rotate(45deg);
+        }
+        .fc-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin: -4px 0;
+            font-weight: 500;
+        }
+        .fc-branch {
+            display: flex;
+            gap: 24px;
+            width: 100%;
+            max-width: 580px;
+        }
+        .fc-branch-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+        .fc-branch-label {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 6px;
+            margin-bottom: 4px;
+        }
+        .fc-branch-label-yes { background: rgba(52,211,153,0.15); color: var(--green); }
+        .fc-branch-label-no  { background: rgba(248,113,113,0.15); color: var(--red); }
+        .fc-connector {
+            width: 100%;
+            height: 24px;
+            position: relative;
+        }
+        .fc-connector::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 50%;
+            height: 100%;
+            border-top: 2px solid var(--border);
+            border-right: 2px solid var(--border);
+        }
+        .fc-connector-left::before {
+            left: 0; right: 50%;
+            border-right: none;
+            border-left: 2px solid var(--border);
+            width: 50%;
+        }
+        .fc-merge {
+            width: 100%;
+            max-width: 580px;
+            height: 24px;
+            position: relative;
+        }
+        .fc-merge::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            height: 100%;
+            border-bottom: 2px solid var(--border);
+            border-left: 2px solid var(--border);
+            border-right: 2px solid var(--border);
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { margin-left: 0; padding: 32px 20px 80px; }
+            .branch { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════════════ SIDEBAR ════════════════════════════ -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        MavenTrack
+        <span>Redirect Process Docs</span>
+    </div>
+    <nav>
+        <div class="nav-group">Overview</div>
+        <a href="#overview">System Overview</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#endpoints">Endpoints</a>
+
+        <div class="nav-group">Main Redirect Flow</div>
+        <a href="#step1">1. Request Arrival</a>
+        <a href="#step2">2. Redirect Type</a>
+        <a href="#step3">3. Build Request</a>
+        <a href="#step4">4. Build Context</a>
+        <a href="#step5">5. Filter Pipeline</a>
+        <a href="#step6">6. Save &amp; Track</a>
+        <a href="#step7">7. HTTP Response</a>
+
+        <div class="nav-group">Filters</div>
+        <a href="#stage0">Stage 0 — Validation</a>
+        <a href="#stage1">Stage 1 — Routing</a>
+
+        <div class="nav-group">Secondary Flows</div>
+        <a href="#prelander">Pre-Lander Continuation</a>
+        <a href="#postclick">Post-Click Tracking</a>
+        <a href="#conversions">Conversion Tracking</a>
+        <a href="#honeypot">Honeypot Protection</a>
+
+        <div class="nav-group">Routing Rules</div>
+        <a href="#routing-rules">Overview &amp; Flowchart</a>
+        <a href="#rr-ast">AST Node Types</a>
+        <a href="#rr-namespaces">Namespace Variables</a>
+        <a href="#rr-examples">Rule Examples</a>
+
+        <div class="nav-group">Reference</div>
+        <a href="#macros">Macros</a>
+        <a href="#models">Data Models</a>
+        <a href="#tracking-modes">Sequential vs Parallel</a>
+    </nav>
+</aside>
+
+<!-- ════════════════════════════ MAIN ════════════════════════════ -->
+<div class="main">
+
+    <h1 id="overview">MavenTrack Redirect Process</h1>
+    <p class="subtitle">A comprehensive guide to the redirect flow — from click to conversion.</p>
+
+    <!-- ── Architecture ── -->
+    <h2 id="architecture">System Architecture</h2>
+    <p>
+        MavenTrack is a high-performance traffic routing system built with <strong>FastAPI</strong> and <strong>Redis</strong>.
+        It processes incoming ad clicks, applies fraud detection, enforces targeting rules, and routes users to the correct landing page — all in milliseconds.
+    </p>
+
+    <div class="card">
+        <table>
+            <tr><th>Application</th><th>Port</th><th>Role</th></tr>
+            <tr><td><strong>Redirector</strong></td><td><code>5800</code></td><td>Core redirect engine — receives clicks, runs filters, returns responses</td></tr>
+            <tr><td><strong>API</strong></td><td><code>5801</code></td><td>REST API for managing campaigns, landing pages, and configuration</td></tr>
+            <tr><td><strong>Fastlane</strong></td><td><code>5802</code></td><td>Background processing, probe execution, and stream consumers</td></tr>
+        </table>
+    </div>
+
+    <h2 id="endpoints">Endpoints</h2>
+    <div class="card">
+        <table>
+            <tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr>
+            <tr>
+                <td><code>/{ts_id}/{lp_id}</code></td>
+                <td><span class="tag tag-get">GET</span></td>
+                <td>Main redirect — processes a click</td>
+            </tr>
+            <tr>
+                <td><code>/go</code></td>
+                <td><span class="tag tag-get">GET</span></td>
+                <td>Pre-lander continuation — user clicked through a pre-landing page</td>
+            </tr>
+            <tr>
+                <td><code>/ei</code></td>
+                <td><span class="tag tag-get">GET</span></td>
+                <td>Post-click pixel — fires after user lands on the final page</td>
+            </tr>
+            <tr>
+                <td><code>/action/{type}</code></td>
+                <td><span class="tag tag-get">GET</span></td>
+                <td>Conversion tracking — records goal completions (types 1–20)</td>
+            </tr>
+            <tr>
+                <td><code>/ban</code></td>
+                <td><span class="tag tag-get">GET</span></td>
+                <td>Honeypot — blacklists the requesting IP</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════ MAIN FLOW ══════════════════════ -->
+    <h2>Main Redirect Flow</h2>
+    <p>When a user clicks an ad link, the following steps execute in sequence to determine what response they receive.</p>
+
+    <!-- ── VISUAL FLOW ── -->
+    <div class="flow">
+        <div class="flow-step">
+            <span class="step-num">1</span>
+            <h4>Request Arrival &amp; IP Extraction</h4>
+            <p>Extract IP, user-agent, query params, and headers from the incoming HTTP request</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">2</span>
+            <h4>Determine Redirect Type</h4>
+            <p>Sequential, Parallel, or Invalid Parallel Tracking</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">3</span>
+            <h4>Build Redirect Request</h4>
+            <p>Create RedirectRequest with ATNID, campaign IDs, and request metadata</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">4</span>
+            <h4>Build Redirect Context</h4>
+            <p>Load campaign config, geolocation, user-agent info, fraud data, and routing rules</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">5</span>
+            <h4>Run Filter Pipeline</h4>
+            <p>Stage 0 (validation filters) then Stage 1 (routing filters)</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">6</span>
+            <h4>Save Data &amp; Apply Caps</h4>
+            <p>Persist Click to streams, increment counters, apply frequency/redirect caps</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <span class="step-num">7</span>
+            <h4>Return HTTP Response</h4>
+            <p>302 redirect, 200 interstitial HTML, or error status (403/404)</p>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── STEP 1 ── -->
+    <h2 id="step1">Step 1 — Request Arrival &amp; IP Extraction</h2>
+    <p>
+        The redirect flow begins when a user clicks an ad link with the pattern
+        <code>/{traffic_source_id}/{landing_page_id}</code>.
+        FastAPI receives the GET request and the system immediately extracts critical data.
+    </p>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-green">IP</div>
+            <h3>IP Address Resolution</h3>
+        </div>
+        <p>The real client IP is resolved using this priority:</p>
+        <ol style="margin-left: 24px;">
+            <li style="color: var(--text);">Check the <code>X-Forwarded-For</code> header (first IP in a comma-separated list)</li>
+            <li style="color: var(--text);">Fall back to <code>request.client.host</code></li>
+            <li style="color: var(--text);">Return <code>None</code> if neither is available</li>
+        </ol>
+    </div>
+
+    <h4>Query Parameters Accepted</h4>
+    <table>
+        <tr><th>Param</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>atnid</code></td><td>string</td><td>Click ID — external or internal identifier</td></tr>
+        <tr><td><code>fbclid</code></td><td>string</td><td>Facebook Click ID</td></tr>
+        <tr><td><code>cid</code></td><td>string</td><td>Campaign ID (alternative click identifier)</td></tr>
+        <tr><td><code>pt</code></td><td>bool</td><td>Parallel tracking flag — if <code>true</code>, response is returned before tracking completes</td></tr>
+    </table>
+
+    <!-- ── STEP 2 ── -->
+    <h2 id="step2">Step 2 — Determine Redirect Type</h2>
+    <p>Based on the <code>pt</code> parameter and the presence of <code>atnid</code>, the system determines which tracking mode to use.</p>
+
+    <div class="branch">
+        <div class="branch-path" style="border-top: 3px solid var(--green);">
+            <h4 style="color: var(--green);">Sequential Tracking</h4>
+            <p><code>pt</code> is not set (default). All processing completes before the response is returned. Most accurate click data.</p>
+        </div>
+        <div class="branch-path" style="border-top: 3px solid var(--blue);">
+            <h4 style="color: var(--blue);">Parallel Tracking</h4>
+            <p><code>pt=true</code>. Response returned immediately; tracking runs asynchronously in the background. Fastest user experience.</p>
+        </div>
+        <div class="branch-path" style="border-top: 3px solid var(--red);">
+            <h4 style="color: var(--red);">Invalid Parallel</h4>
+            <p><code>pt=true</code> but <code>atnid</code> is empty. Treated as an error — falls back to sequential tracking.</p>
+        </div>
+    </div>
+
+    <!-- ── STEP 3 ── -->
+    <h2 id="step3">Step 3 — Build Redirect Request</h2>
+    <p>A <code>RedirectRequest</code> object is assembled, containing all the data needed for the processing pipeline.</p>
+
+    <div class="card">
+        <table>
+            <tr><th>Field</th><th>Description</th></tr>
+            <tr><td><code>atnid</code></td><td>Final click ID — if none was provided, a new UUID4 is generated</td></tr>
+            <tr><td><code>new_atnid</code></td><td>Boolean flag indicating whether the ID was generated internally</td></tr>
+            <tr><td><code>traffic_source_id</code></td><td>Identifier for the traffic source (ad network, affiliate, etc.)</td></tr>
+            <tr><td><code>landing_page_id</code></td><td>Identifier for the target landing page or landing group</td></tr>
+            <tr><td><code>tpe</code></td><td>Redirect type (sequential / parallel / invalid)</td></tr>
+            <tr><td><code>ip</code></td><td>Client IP address</td></tr>
+            <tr><td><code>url</code></td><td>Full request URL</td></tr>
+            <tr><td><code>referer</code></td><td>HTTP Referer header value</td></tr>
+            <tr><td><code>user_agent</code></td><td>Browser user-agent string</td></tr>
+            <tr><td><code>query_string</code></td><td>Raw query string from the URL</td></tr>
+            <tr><td><code>headers</code></td><td>All request headers</td></tr>
+            <tr><td><code>cookies</code></td><td>All request cookies</td></tr>
+            <tr><td><code>probe_id</code></td><td>Optional probe identifier for end-to-end testing</td></tr>
+        </table>
+    </div>
+
+    <!-- ── STEP 4 ── -->
+    <h2 id="step4">Step 4 — Build Redirect Context</h2>
+    <p>
+        This is the most data-intensive step. The <code>RedirectContext.build()</code> method loads all campaign configuration
+        and enrichment data from Redis, then assembles three specialized context objects.
+    </p>
+
+    <h3>4a. Load Campaign Entities</h3>
+    <p>The following entities are fetched from Redis by their IDs. If any is missing or inactive, the request is rejected.</p>
+    <ul>
+        <li><strong>Traffic Source</strong> — name, scripts, redirect flag, S2S config</li>
+        <li><strong>Landing Page</strong> — URL, pre-lander config, scripts, routing rule</li>
+        <li><strong>Initiative</strong> — campaign grouping, pacing, geo-fence, budget</li>
+        <li><strong>Account</strong> — frequency capping defaults, status</li>
+    </ul>
+
+    <h3>4b. Geolocation Lookup</h3>
+    <p>The client IP is queried against the GeoIP database to determine:</p>
+    <ul>
+        <li><strong>Continent</strong>, <strong>Country</strong>, <strong>Region/State</strong>, <strong>City</strong></li>
+        <li><strong>DMA Code</strong> (Designated Market Area)</li>
+        <li><strong>Postal Code</strong></li>
+    </ul>
+
+    <h3>4c. User-Agent Analysis</h3>
+    <p>
+        The user-agent string is hashed (MD5) and looked up in a cache. If found, the parsed result (browser, OS, device type)
+        is reused. Otherwise, the raw string is stored for later analysis.
+    </p>
+
+    <h3>4d. Compute Geographic Context</h3>
+    <p>
+        A <code>GeoRedirectContext</code> is built from the landing page and initiative's geo-fence settings.
+        This includes inclusion and exclusion lists for countries, regions, cities, and postal codes.
+    </p>
+
+    <h3>4e. Macro Variable Dictionary</h3>
+    <p>A dictionary of dynamic values is prepared for URL macro expansion:</p>
+    <div class="card">
+        <pre><code>{atnid}         → Click ID
+{continent}     → Continent name
+{country}       → Country code (e.g., US)
+{state}         → State/region code
+{city}          → City name
+{zipcode}       → Postal code
+{dma}           → DMA code
+{dsid}          → Traffic source ID
+{initiativeid}  → Initiative ID</code></pre>
+    </div>
+
+    <h3>4f. Resolve Child Landing Page (Landing Groups)</h3>
+    <p>
+        If the landing page is a <strong>landing group</strong> (has a <code>routing_rule</code>),
+        the system evaluates the rule against a namespace containing redirect counts, query params, macros,
+        pacing config, and user-agent info to select a child landing page.
+    </p>
+
+    <h3>4g. Load Fraud Detection Data</h3>
+    <p>Multiple data sources are queried in parallel to support the filter pipeline:</p>
+    <ul>
+        <li><strong>Redirect cap config</strong> — daily redirect limits per traffic source / landing page</li>
+        <li><strong>Frequency cap counter</strong> — current impression count per IP</li>
+        <li><strong>IVT settings</strong> — custom whitelist/blacklist rules</li>
+        <li><strong>Blacklist redirect URL</strong> — fallback URL for blocked traffic</li>
+        <li><strong>Whitelisted IPs</strong> — trusted IPs that bypass fraud checks</li>
+        <li><strong>Blacklisted IPs</strong> — known fraudulent IPs</li>
+        <li><strong>Blacklisted keywords</strong> — keywords to block in referrer/query string</li>
+    </ul>
+
+    <h3>4h. Assemble Context Objects</h3>
+    <p>Three context objects are created from the loaded data:</p>
+    <div class="branch">
+        <div class="branch-path" style="border-top: 3px solid var(--accent);">
+            <h4 style="color: var(--accent-light);">CampaignRedirectContext</h4>
+            <p>Scripts, landing page URL (macro-expanded), pre-lander config, routing rule debug info</p>
+        </div>
+        <div class="branch-path" style="border-top: 3px solid var(--red);">
+            <h4 style="color: var(--red);">IvtRedirectContext</h4>
+            <p>IVT rules, blacklist URL, cap configs &amp; counts, whitelisted/blacklisted IP data, keywords</p>
+        </div>
+        <div class="branch-path" style="border-top: 3px solid var(--cyan);">
+            <h4 style="color: var(--cyan);">GeoRedirectContext</h4>
+            <p>Location data, geo-fence inclusion/exclusion rules</p>
+        </div>
+    </div>
+
+    <h3>4i. Create Click Object</h3>
+    <p>
+        A <code>Click</code> record is created with the full snapshot of the request — IDs, URLs, IP, headers, cookies,
+        user-agent, geographic data, and timestamps. This is persisted to Redis streams after the pipeline runs.
+    </p>
+
+    <div class="callout">
+        If any validation fails during context building (missing entity, inactive status, bad config),
+        an <code>InvalidRedirectContext</code> is returned with an error message and the appropriate HTTP status code.
+        The click is logged as an <code>InvalidRequest</code>.
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── STEP 5 ── -->
+    <h2 id="step5">Step 5 — Filter Pipeline</h2>
+    <p>
+        The filter pipeline is a two-stage chain of processors. Each filter inspects the redirect context and returns one of three signals:
+    </p>
+    <ul>
+        <li><strong>NextFilter</strong> — continue to the next filter in the current stage</li>
+        <li><strong>NextStage</strong> — skip remaining filters in this stage, proceed to the next stage</li>
+        <li><strong>Stop</strong> — halt the pipeline immediately and return a response</li>
+    </ul>
+
+    <h3 id="stage0">Stage 0 — Validation Filters</h3>
+    <p>These filters run in sequence to detect and block invalid or fraudulent traffic.</p>
+
+    <div class="filter-grid">
+        <div class="filter-item">
+            <div class="fi-num badge-green">1</div>
+            <div class="fi-body">
+                <h4>Whitelisted IP Filter</h4>
+                <p>Checks if the IP is in the trusted whitelist. If whitelisted, the request <strong>skips all remaining Stage 0 filters</strong> and proceeds directly to Stage 1. This bypasses all fraud checks.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-purple">2</div>
+            <div class="fi-body">
+                <h4>IVT Settings Filter</h4>
+                <p>Applies custom Invalid Traffic rules configured per account, traffic source, or landing page. Rules have hierarchical precedence: <code>DS+LP</code> overrides <code>DS-only</code> overrides <code>Account-level</code>. Actions: <strong>WHITELISTED</strong>, <strong>BLACKLISTED</strong>, or <strong>IGNORE</strong>.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-yellow">3</div>
+            <div class="fi-body">
+                <h4>Blacklisted Keyword Filter</h4>
+                <p>Checks the referrer URL and query string for blacklisted keywords (configured per type). If a match is found, the user is redirected to the blacklist URL.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-red">4</div>
+            <div class="fi-body">
+                <h4>Blacklisted IP Filter</h4>
+                <p>Checks if the client IP is in the blacklist database (may include vendor info, category, and subcategory). Blocked traffic is redirected to the blacklist URL.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-orange">5</div>
+            <div class="fi-body">
+                <h4>Frequency Cap Filter</h4>
+                <p>Limits how many times a single IP can be redirected to a given landing page. If the current count meets or exceeds the cap threshold, the traffic is blocked. The counter increment is <strong>deferred</strong> until after the pipeline completes.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-pink">6</div>
+            <div class="fi-body">
+                <h4>Redirect Cap Filter</h4>
+                <p>Enforces a daily maximum number of redirects for a given traffic source / landing page combination. If exceeded, returns <span class="tag tag-403">403</span> Forbidden. The counter increment is deferred.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-cyan">7</div>
+            <div class="fi-body">
+                <h4>Geo Fence Filter</h4>
+                <p>Builds a hierarchical geographic path (<code>continent/country/region/city/postal</code>) and evaluates it against inclusion/exclusion rules. Traffic that falls outside the geo-fence is redirected to the blacklist URL.</p>
+            </div>
+        </div>
+    </div>
+
+    <h3 id="stage1">Stage 1 — Routing Filters</h3>
+    <p>These filters determine what content to serve. They run until one produces a <strong>Stop</strong> signal.</p>
+
+    <div class="filter-grid">
+        <div class="filter-item">
+            <div class="fi-num badge-blue">1</div>
+            <div class="fi-body">
+                <h4>Pre-Lander Filter</h4>
+                <p>If the landing page has a pre-lander configured and enabled, the user is served the pre-landing page HTML instead of being redirected. The user must click through to reach the final landing page (via the <code>/go</code> endpoint).</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-green">2</div>
+            <div class="fi-body">
+                <h4>DS Redirect Filter</h4>
+                <p>If the traffic source has the <code>redirect</code> flag enabled, the user is immediately redirected (<span class="tag tag-302">302</span>) to the landing page URL, bypassing the interstitial.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-purple">3</div>
+            <div class="fi-body">
+                <h4>Interstitial Filter</h4>
+                <p>Generates an HTML interstitial page that loads tracking scripts (global, traffic source, and landing page scripts). After all scripts fire, JavaScript automatically redirects to the landing page URL. Includes an optional honeypot link.</p>
+            </div>
+        </div>
+        <div class="filter-item">
+            <div class="fi-num badge-yellow">4</div>
+            <div class="fi-body">
+                <h4>Stop Filter</h4>
+                <p>Default fallback — always matches and halts the pipeline. Returns a blank <span class="tag tag-200">200</span> response.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── STEP 6 ── -->
+    <h2 id="step6">Step 6 — Save Data &amp; Apply Caps</h2>
+    <p>After the pipeline produces a response, the system persists click data and updates counters.</p>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-blue">A</div>
+            <h3>Save Click Data</h3>
+        </div>
+        <ul>
+            <li>Store the <strong>landing page URL</strong> keyed by click ID (for pre-lander continuation lookups)</li>
+            <li>Write the <strong>Click</strong> record to a Redis stream</li>
+            <li>If fraud metadata exists, write the <strong>IpClick</strong> record to a separate stream</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-green">B</div>
+            <h3>Track Metrics</h3>
+        </div>
+        <p>For sequential tracking only, increment the daily and hourly redirect counters for the landing page. These counters power routing rules and pacing logic.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-orange">C</div>
+            <h3>Apply Deferred Cap Operations</h3>
+        </div>
+        <p>During the filter pipeline, cap increments are deferred (queued) rather than applied immediately. Now they are executed:</p>
+        <ul>
+            <li><strong>IncrFcapCount</strong> — increment the frequency cap counter for this IP + landing page (with TTL)</li>
+            <li><strong>IncrRcapCount</strong> — increment the redirect cap counter for this traffic source + landing page</li>
+        </ul>
+    </div>
+
+    <!-- ── STEP 7 ── -->
+    <h2 id="step7">Step 7 — HTTP Response</h2>
+    <p>The final response is assembled and returned to the user's browser.</p>
+
+    <div class="card">
+        <table>
+            <tr><th>Status</th><th>Scenario</th><th>Content</th></tr>
+            <tr>
+                <td><span class="tag tag-302">302</span></td>
+                <td>Normal redirect (DS redirect or post-interstitial)</td>
+                <td><code>Location</code> header pointing to the landing page URL</td>
+            </tr>
+            <tr>
+                <td><span class="tag tag-200">200</span></td>
+                <td>Interstitial page or pre-lander</td>
+                <td>HTML body with tracking scripts and auto-redirect JS</td>
+            </tr>
+            <tr>
+                <td><span class="tag tag-403">403</span></td>
+                <td>Redirect cap exceeded</td>
+                <td>Empty response — traffic source has hit its daily limit</td>
+            </tr>
+            <tr>
+                <td><span class="tag tag-404">404</span></td>
+                <td>Invalid configuration</td>
+                <td>Traffic source or landing page not found / inactive</td>
+            </tr>
+        </table>
+    </div>
+
+    <h4>Cookies Set</h4>
+    <p>The response sets an <code>AtnId</code> cookie on the registered domain with a 90-day expiry, <code>HttpOnly</code>, <code>Secure</code>, and <code>SameSite=None</code>.</p>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════ SECONDARY FLOWS ══════════════════════ -->
+    <h2 id="prelander">Pre-Lander Continuation Flow</h2>
+    <p>
+        When a pre-lander page is served, the user sees intermediate content before reaching the final offer.
+        When they click through, the browser hits the <code>/go</code> endpoint.
+    </p>
+    <div class="flow">
+        <div class="flow-step">
+            <h4>User clicks ad link</h4>
+            <p>Main redirect flow serves the pre-landing page HTML</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <h4>User reads pre-lander &amp; clicks CTA</h4>
+            <p>Browser navigates to <code>/go?atnid=X</code></p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <h4>Redirector resolves final URL</h4>
+            <p>Looks up the original landing URL by ATNID. If it uses the <code>mtp://</code> protocol, re-evaluates routing rules to get the final URL.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="flow-step">
+            <h4>302 Redirect to landing page</h4>
+            <p>Records a <code>LandingContinuation</code> event and redirects the user to the final destination</p>
+        </div>
+    </div>
+
+    <h2 id="postclick">Post-Click Tracking</h2>
+    <p>
+        The <code>/ei</code> endpoint is a tracking pixel that fires after the user arrives on the landing page.
+        It returns a 1x1 transparent GIF and records a <code>PostClick</code> event to a Redis stream.
+    </p>
+    <div class="callout">
+        The click ID is resolved from <code>atnid</code>, <code>fbclid</code>, <code>cid</code> query params,
+        or the <code>AtnId</code> cookie — checked in that order.
+    </div>
+
+    <h2 id="conversions">Conversion Tracking</h2>
+    <p>
+        The <code>/action/{action_type}</code> endpoint records goal completions. It accepts action types 1–20,
+        allowing campaigns to track up to 20 different conversion events. Like the post-click pixel, it returns
+        a 1x1 GIF and writes a <code>Conversion</code> record to a Redis stream.
+    </p>
+
+    <h2 id="honeypot">Honeypot Protection</h2>
+    <p>
+        An optional honeypot link can be embedded in interstitial pages. It is invisible to legitimate users
+        but may be followed by bots. When triggered, the <code>/ban</code> endpoint adds the client IP to the
+        blacklist (vendor: <em>Maven</em>, category: <em>Honeypot</em>) and redirects to the blacklist URL.
+    </p>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════ ROUTING RULES ══════════════════════ -->
+    <h2 id="routing-rules">Routing Rules</h2>
+    <p>
+        Routing rules are the traffic distribution engine inside <strong>Landing Groups</strong>.
+        When a landing page has <code>routing_behavior = USE_AS_LANDING_GROUP</code>, its <code>routing_rule</code>
+        is evaluated on every click to select which child landing page receives the traffic.
+    </p>
+    <p>
+        Rules are stored as JSON-encoded Abstract Syntax Trees (ASTs) and evaluated against a namespace
+        containing real-time traffic data, geographic info, device details, and query parameters.
+    </p>
+
+    <h3>Routing Rule Evaluation Flowchart</h3>
+
+    <div class="flowchart">
+        <div class="fc">
+            <!-- Start -->
+            <div class="fc-node fc-node-start">Incoming Click on Landing Group</div>
+            <div class="fc-arrow"></div>
+
+            <!-- Build namespace -->
+            <div class="fc-node fc-node-process">
+                Build Namespace<br>
+                <span style="font-weight:400; font-size:12px; color:var(--text-muted);">
+                    query_strings, macros, redirects, pacing, user_agent
+                </span>
+            </div>
+            <div class="fc-arrow"></div>
+
+            <!-- Parse rule -->
+            <div class="fc-node fc-node-process">
+                Parse JSON &rarr; AST via <code>rule_from_dict()</code><br>
+                <span style="font-weight:400; font-size:12px; color:var(--text-muted);">
+                    Extract all variable names (sym_names)
+                </span>
+            </div>
+            <div class="fc-arrow"></div>
+
+            <!-- Build symtab -->
+            <div class="fc-node fc-node-process">
+                Build Symbol Table via <code>make_symtab()</code><br>
+                <span style="font-weight:400; font-size:12px; color:var(--text-muted);">
+                    Resolve each variable from namespaces into flat {name: value} dict
+                </span>
+            </div>
+            <div class="fc-arrow"></div>
+
+            <!-- Evaluate -->
+            <div class="fc-node fc-node-process">
+                Evaluate Rule via <code>eval_rule()</code>
+            </div>
+            <div class="fc-arrow"></div>
+
+            <!-- Decision: what node type? -->
+            <div class="fc-node fc-node-decision">What is the top-level AST node?</div>
+            <div class="fc-arrow"></div>
+
+            <!-- Branches for node types -->
+            <div class="fc-branch">
+                <div class="fc-branch-col">
+                    <span class="fc-branch-label fc-branch-label-yes">If / When</span>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Evaluate condition<br>
+                        <span style="font-weight:400; color:var(--text-muted);">
+                            Eq, Lt, Gt, In, Contains, And, Or...
+                        </span>
+                    </div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-decision" style="font-size:12px;">Condition true?</div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Evaluate <code>then_</code> or <code>else_</code> branch
+                    </div>
+                </div>
+                <div class="fc-branch-col">
+                    <span class="fc-branch-label" style="background:rgba(96,165,250,0.15);color:var(--blue);">Choose</span>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Weighted random selection<br>
+                        <span style="font-weight:400; color:var(--text-muted);">
+                            random.choices(ids, weights)
+                        </span>
+                    </div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-end" style="font-size:12px;">
+                        Selected LP ID
+                    </div>
+                </div>
+                <div class="fc-branch-col">
+                    <span class="fc-branch-label" style="background:rgba(251,146,60,0.15);color:var(--orange);">File</span>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Evaluate rules sequentially<br>
+                        <span style="font-weight:400; color:var(--text-muted);">
+                            Return first non-None result
+                        </span>
+                    </div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-end" style="font-size:12px;">
+                        First match wins
+                    </div>
+                </div>
+            </div>
+
+            <div class="fc-arrow" style="margin-top: 16px;"></div>
+
+            <!-- Result decision -->
+            <div class="fc-node fc-node-decision">Result is not None?</div>
+            <div class="fc-arrow"></div>
+
+            <div class="fc-branch" style="max-width:480px;">
+                <div class="fc-branch-col">
+                    <span class="fc-branch-label fc-branch-label-yes">Yes</span>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Convert result to int<br>
+                        <span style="font-weight:400; color:var(--text-muted);">child_landing_page_id</span>
+                    </div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-process" style="font-size:12px;">
+                        Load child Landing Page from Redis
+                    </div>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-end" style="font-size:12px;">
+                        Continue redirect with child LP config
+                    </div>
+                </div>
+                <div class="fc-branch-col">
+                    <span class="fc-branch-label fc-branch-label-no">No / Error</span>
+                    <div class="fc-arrow"></div>
+                    <div class="fc-node fc-node-error" style="font-size:12px;">
+                        InvalidRedirectContext<br>
+                        <span style="font-weight:400;">Return error response</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AST ── -->
+    <h3 id="rr-ast">AST Node Types</h3>
+    <p>
+        Routing rules are JSON trees where every node has the shape <code>{"type": "...", "args": [...]}</code>.
+        The following node types are supported:
+    </p>
+
+    <h4>Literals &amp; Variables</h4>
+    <div class="card">
+        <table>
+            <tr><th>Node Type</th><th>JSON Type</th><th>Description</th><th>Example</th></tr>
+            <tr>
+                <td><code>str_lit</code></td><td>Literal</td>
+                <td>String constant</td>
+                <td><code>{"type":"str_lit","args":["US"]}</code></td>
+            </tr>
+            <tr>
+                <td><code>num_lit</code></td><td>Literal</td>
+                <td>Numeric constant</td>
+                <td><code>{"type":"num_lit","args":["1000"]}</code></td>
+            </tr>
+            <tr>
+                <td><code>str_var</code></td><td>Variable</td>
+                <td>String variable reference</td>
+                <td><code>{"type":"str_var","args":["macros.country"]}</code></td>
+            </tr>
+            <tr>
+                <td><code>num_var</code></td><td>Variable</td>
+                <td>Numeric variable reference</td>
+                <td><code>{"type":"num_var","args":["redirects.daily_count"]}</code></td>
+            </tr>
+        </table>
+    </div>
+
+    <h4>Comparison Operators</h4>
+    <div class="card">
+        <table>
+            <tr><th>Node Type</th><th>Symbol</th><th>Description</th></tr>
+            <tr><td><code>eq</code></td><td>==</td><td>Case-sensitive string or numeric equality</td></tr>
+            <tr><td><code>eq_i</code></td><td>==i</td><td>Case-insensitive string equality</td></tr>
+            <tr><td><code>lt</code></td><td>&lt;</td><td>Less than (numeric)</td></tr>
+            <tr><td><code>lte</code></td><td>&le;</td><td>Less than or equal (numeric)</td></tr>
+            <tr><td><code>gt</code></td><td>&gt;</td><td>Greater than (numeric)</td></tr>
+            <tr><td><code>gte</code></td><td>&ge;</td><td>Greater than or equal (numeric)</td></tr>
+        </table>
+    </div>
+
+    <h4>Logical Operators</h4>
+    <div class="card">
+        <table>
+            <tr><th>Node Type</th><th>Description</th></tr>
+            <tr><td><code>and</code></td><td>All operands must be true</td></tr>
+            <tr><td><code>or</code></td><td>At least one operand must be true</td></tr>
+            <tr><td><code>in</code></td><td>Check if a variable's value is in a list of values</td></tr>
+            <tr><td><code>contains</code></td><td>Check if a variable contains a substring (case-insensitive)</td></tr>
+        </table>
+    </div>
+
+    <h4>Control Flow</h4>
+    <div class="card">
+        <table>
+            <tr><th>Node Type</th><th>Description</th></tr>
+            <tr><td><code>if</code></td><td>Conditional branching — always requires both <code>then_</code> and <code>else_</code> branches</td></tr>
+            <tr><td><code>when</code></td><td>Conditional execution — returns <code>None</code> if condition is false (used inside <code>file</code>)</td></tr>
+            <tr><td><code>return</code></td><td>Terminal node — returns a string value (landing page ID or URL)</td></tr>
+            <tr><td><code>choose</code></td><td>Weighted random selection among landing page IDs</td></tr>
+            <tr><td><code>choose_str</code></td><td>Weighted random selection among string values (URLs)</td></tr>
+            <tr><td><code>file</code></td><td>Sequential evaluation — evaluates each child rule in order, returns first non-<code>None</code> result</td></tr>
+        </table>
+    </div>
+
+    <!-- ── NAMESPACES ── -->
+    <h3 id="rr-namespaces">Namespace Variables</h3>
+    <p>When a routing rule is evaluated, the following namespaces are populated and made available to every variable reference in the rule.</p>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-cyan">QS</div>
+            <h3>query_strings</h3>
+        </div>
+        <p>All URL query parameters from the incoming request, accessible as string variables.</p>
+        <pre><code>query_strings.publisher   → "msn.com"
+query_strings.offer       → "1"
+query_strings.step        → "checkout"
+query_strings.{any_param} → "{value}"</code></pre>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-purple">M</div>
+            <h3>macros</h3>
+        </div>
+        <p>Campaign-level context including geographic and identification data (string variables).</p>
+        <pre><code>macros.atnid         → "a1b2c3d4-..."   (click ID)
+macros.continent     → "NA"              (continent code)
+macros.country       → "US"              (ISO country)
+macros.state         → "California"
+macros.city          → "Mountain View"
+macros.zipcode       → "94043"
+macros.dma           → "807"             (DMA code)
+macros.dsid          → "42"              (traffic source ID)
+macros.initiativeid  → "7"               (initiative ID)</code></pre>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-green">R</div>
+            <h3>redirects</h3>
+        </div>
+        <p>Real-time traffic volume counters for the current landing page (numeric variables).</p>
+        <pre><code>redirects.daily_count   → 14523   (total redirects today)
+redirects.hourly_count  → 892     (total redirects this hour)</code></pre>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-orange">P</div>
+            <h3>pacing</h3>
+        </div>
+        <p>Traffic pacing configuration from the initiative's bin config (numeric variables).</p>
+        <pre><code>pacing.weight          → 60       (weight for current bin)
+pacing.max_redirects   → 2000     (max redirects for current hour)</code></pre>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="badge badge-blue">UA</div>
+            <h3>user_agent</h3>
+        </div>
+        <p>Parsed device, browser, and OS information (string variables).</p>
+        <pre><code>user_agent.browser  → "Chrome" | "Safari" | "Firefox" | "Edge" | ...
+user_agent.os       → "iOS" | "Android" | "Windows" | "macOS" | "Linux" | ...
+user_agent.device   → "mobile" | "desktop" | "tablet"</code></pre>
+    </div>
+
+    <!-- ── EXAMPLES ── -->
+    <h3 id="rr-examples">Rule Examples</h3>
+
+    <h4>Weighted Traffic Split</h4>
+    <p>Distribute traffic across two landing pages with a 70/30 split:</p>
+    <pre><code>{
+  "type": "choose",
+  "args": [
+    [101, 102],
+    [70, 30]
+  ]
+}</code></pre>
+
+    <h4>Geo-Targeting with Device Filter</h4>
+    <p>Send US mobile traffic to one page, everything else to another:</p>
+    <pre><code>{
+  "type": "if",
+  "args": [
+    {
+      "type": "and",
+      "args": [
+        {
+          "type": "eq",
+          "args": [
+            {"type": "str_var", "args": ["macros.country"]},
+            {"type": "str_lit", "args": ["US"]}
+          ]
+        },
+        {
+          "type": "eq",
+          "args": [
+            {"type": "str_var", "args": ["user_agent.device"]},
+            {"type": "str_lit", "args": ["mobile"]}
+          ]
+        }
+      ]
+    },
+    {"type": "return", "args": [{"type": "str_lit", "args": ["101"]}]},
+    {"type": "return", "args": [{"type": "str_lit", "args": ["102"]}]}
+  ]
+}</code></pre>
+
+    <h4>Publisher-Based Routing</h4>
+    <p>Route traffic based on the <code>publisher</code> query parameter:</p>
+    <pre><code>{
+  "type": "if",
+  "args": [
+    {
+      "type": "in",
+      "args": [
+        {"type": "str_var", "args": ["query_strings.publisher"]},
+        [
+          {"type": "str_lit", "args": ["msn.com"]},
+          {"type": "str_lit", "args": ["yahoo.com"]}
+        ]
+      ]
+    },
+    {"type": "choose", "args": [[1, 2], [10, 90]]},
+    {"type": "choose", "args": [[3, 4], [90, 10]]}
+  ]
+}</code></pre>
+
+    <h4>Pacing-Based Distribution</h4>
+    <p>Use hourly pacing to control traffic flow:</p>
+    <pre><code>{
+  "type": "if",
+  "args": [
+    {
+      "type": "lt",
+      "args": [
+        {"type": "num_var", "args": ["redirects.hourly_count"]},
+        {"type": "num_var", "args": ["pacing.max_redirects"]}
+      ]
+    },
+    {"type": "choose", "args": [[1, 2], [{"type":"num_var","args":["pacing.weight"]}, 90]]},
+    {"type": "choose", "args": [[3], [10]]}
+  ]
+}</code></pre>
+
+    <h4>Multi-Condition Waterfall (File + When)</h4>
+    <p>Evaluate rules in order — first match wins, with a default fallback:</p>
+    <pre><code>{
+  "type": "file",
+  "args": [
+    {
+      "type": "when",
+      "args": [
+        {
+          "type": "eq",
+          "args": [
+            {"type": "str_var", "args": ["query_strings.offer"]},
+            {"type": "str_lit", "args": ["1"]}
+          ]
+        },
+        {"type": "return", "args": [{"type": "str_lit", "args": ["201"]}]}
+      ]
+    },
+    {
+      "type": "when",
+      "args": [
+        {
+          "type": "eq",
+          "args": [
+            {"type": "str_var", "args": ["query_strings.offer"]},
+            {"type": "str_lit", "args": ["2"]}
+          ]
+        },
+        {"type": "return", "args": [{"type": "str_lit", "args": ["202"]}]}
+      ]
+    },
+    {"type": "return", "args": [{"type": "str_lit", "args": ["200"]}]}
+  ]
+}</code></pre>
+
+    <div class="callout">
+        <strong>Evaluation guarantee:</strong> All rules must ultimately return a string value (the child landing page ID).
+        If a rule returns <code>None</code> (e.g. no <code>when</code> matched and no default <code>return</code> in a <code>file</code>),
+        the redirect is treated as invalid and an error response is returned.
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════ REFERENCE ══════════════════════ -->
+    <h2 id="macros">Macro Reference</h2>
+    <p>Landing page URLs and blacklist URLs support dynamic macro expansion. Macros are wrapped in curly braces and replaced at redirect time.</p>
+    <div class="card">
+        <table>
+            <tr><th>Macro</th><th>Replaced With</th></tr>
+            <tr><td><code>{atnid}</code></td><td>Click ID (UUID)</td></tr>
+            <tr><td><code>{continent}</code></td><td>Continent name</td></tr>
+            <tr><td><code>{country}</code></td><td>ISO country code</td></tr>
+            <tr><td><code>{state}</code></td><td>State or region code</td></tr>
+            <tr><td><code>{city}</code></td><td>City name</td></tr>
+            <tr><td><code>{zipcode}</code></td><td>Postal / ZIP code</td></tr>
+            <tr><td><code>{dma}</code></td><td>DMA code</td></tr>
+            <tr><td><code>{dsid}</code></td><td>Traffic source ID</td></tr>
+            <tr><td><code>{initiativeid}</code></td><td>Initiative ID</td></tr>
+        </table>
+    </div>
+
+    <h2 id="models">Data Models</h2>
+
+    <h3>Configuration Models (Redis Hashes)</h3>
+    <table>
+        <tr><th>Model</th><th>Purpose</th></tr>
+        <tr><td><code>Account</code></td><td>Frequency capping defaults, account status</td></tr>
+        <tr><td><code>TrafficSource</code></td><td>Name, tracking scripts, S2S URL, redirect flag</td></tr>
+        <tr><td><code>LandingPage</code></td><td>URL, pre-lander config, scripts, routing rule</td></tr>
+        <tr><td><code>Initiative</code></td><td>Campaign grouping, pacing, geo-fence, budget</td></tr>
+        <tr><td><code>GlobalScript</code></td><td>Tracking code injected into all interstitial pages</td></tr>
+        <tr><td><code>IvtSettings</code></td><td>Custom whitelist/blacklist rules per entity</td></tr>
+        <tr><td><code>WhitelistedIps</code></td><td>Trusted IPs that bypass fraud filters</td></tr>
+        <tr><td><code>BlacklistedIps</code></td><td>Known fraudulent IPs (with TTL)</td></tr>
+        <tr><td><code>BlacklistedKeywords</code></td><td>Keywords to block in referrer or query string</td></tr>
+        <tr><td><code>RedirectCapConfig</code></td><td>Daily redirect limits per traffic source + landing page</td></tr>
+        <tr><td><code>GeoIpBlock</code></td><td>GeoIP database entries for IP lookups</td></tr>
+        <tr><td><code>UserAgentInfo</code></td><td>Parsed browser, OS, and device data</td></tr>
+    </table>
+
+    <h3>Event Models (Redis Streams)</h3>
+    <table>
+        <tr><th>Model</th><th>Purpose</th></tr>
+        <tr><td><code>Click</code></td><td>Primary click record — full request snapshot</td></tr>
+        <tr><td><code>IpClick</code></td><td>Fraud detection metadata per click</td></tr>
+        <tr><td><code>PostClick</code></td><td>Post-redirect user behavior</td></tr>
+        <tr><td><code>Conversion</code></td><td>Goal completion events (action types 1–20)</td></tr>
+        <tr><td><code>InvalidRequest</code></td><td>Failed redirect attempts with error info</td></tr>
+        <tr><td><code>LandingContinuation</code></td><td>Pre-lander to landing page transitions</td></tr>
+    </table>
+
+    <h3>Counter Models (Atomic Redis Counters)</h3>
+    <table>
+        <tr><th>Model</th><th>Purpose</th></tr>
+        <tr><td><code>FrequencyCapCounter</code></td><td>Per-IP, per-landing-page impression count (with TTL)</td></tr>
+        <tr><td><code>RedirectCapCounter</code></td><td>Per-traffic-source + landing-page daily redirect count</td></tr>
+        <tr><td><code>DailyRedirectsCounter</code></td><td>Landing page daily volume (powers routing rules)</td></tr>
+        <tr><td><code>HourlyRedirectsCounter</code></td><td>Landing page hourly volume (powers routing rules)</td></tr>
+    </table>
+
+    <div class="divider"></div>
+
+    <h2 id="tracking-modes">Sequential vs. Parallel Tracking</h2>
+
+    <div class="branch">
+        <div class="branch-path" style="border-top: 3px solid var(--green);">
+            <h4 style="color: var(--green);">Sequential (default)</h4>
+            <p style="margin-bottom: 12px;">All processing completes before the HTTP response is returned:</p>
+            <ol style="margin-left: 18px;">
+                <li style="color: var(--text-muted);">Process redirect request</li>
+                <li style="color: var(--text-muted);">Run all filters (Stage 0 + Stage 1)</li>
+                <li style="color: var(--text-muted);">Apply caps</li>
+                <li style="color: var(--text-muted);">Save click data</li>
+                <li style="color: var(--text-muted);">Return response</li>
+            </ol>
+            <p style="margin-top: 12px;"><strong>Pros:</strong> Accurate counting, proper attribution<br/><strong>Cons:</strong> Slightly slower</p>
+        </div>
+        <div class="branch-path" style="border-top: 3px solid var(--blue);">
+            <h4 style="color: var(--blue);">Parallel (pt=true)</h4>
+            <p style="margin-bottom: 12px;">Response is returned immediately; tracking happens in the background:</p>
+            <ol style="margin-left: 18px;">
+                <li style="color: var(--text-muted);">Process redirect request</li>
+                <li style="color: var(--text-muted);">Return response immediately</li>
+                <li style="color: var(--text-muted);">Run filters asynchronously</li>
+                <li style="color: var(--text-muted);">Save click data asynchronously</li>
+            </ol>
+            <p style="margin-top: 12px;"><strong>Pros:</strong> Fastest user experience<br/><strong>Cons:</strong> Data saved after response, less accurate</p>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+    <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 32px;">
+        MavenTrack Redirect Process Documentation &mdash; Generated from codebase analysis
+    </p>
+
+</div>
+
+<!-- ── Sidebar highlight on scroll ── -->
+<script>
+    const sections = document.querySelectorAll('h2[id], h3[id]');
+    const navLinks = document.querySelectorAll('.sidebar nav a');
+
+    function onScroll() {
+        let current = '';
+        sections.forEach(section => {
+            const top = section.getBoundingClientRect().top;
+            if (top < 120) current = section.id;
+        });
+        navLinks.forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+        });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+</script>
+
+</body>
+</html>
